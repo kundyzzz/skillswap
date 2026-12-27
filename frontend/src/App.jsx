@@ -9,28 +9,23 @@ import MySkills from './pages/MySkills';
 import ProfilePage from './pages/ProfilePage';
 import SearchPage from './pages/SearchPage';
 import BoardPage from './pages/BoardPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
 
-const PUBLIC_ROUTES = ['/auth', '/reset-password'];
+const PUBLIC_ROUTES = ['/auth'];
 
 export default function App() {
   const { user, loading } = useAuth();
   const path = useRoute();
-  const route = path.split('?')[0]; // '/reset-password?token=...' -> '/reset-password'
 
   // Not logged in -> send to /auth. Logged in -> never show /auth.
   useEffect(() => {
     if (loading) return;
-    if (!user && !PUBLIC_ROUTES.includes(route)) navigate('/auth');
+    if (!user && !PUBLIC_ROUTES.includes(path)) navigate('/auth');
     if (user && path === '/auth') navigate(takeRedirectAfterAuth() || '/');
   }, [user, loading, path]);
 
   let content = null;
   if (loading) {
     content = <div className="spinner">Loading…</div>;
-  } else if (route === '/reset-password') {
-    // Opened from the email link: works whether or not someone is logged in.
-    content = <ResetPasswordPage token={new URLSearchParams(path.split('?')[1] || '').get('token') || ''} />;
   } else if (!user) {
     content = path === '/auth' ? <AuthPage /> : null;
   } else if (path === '/auth') {

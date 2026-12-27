@@ -111,10 +111,6 @@ export const register = (data) => request('/auth/register', { method: 'POST', bo
 export const login = (email, password) =>
   request('/auth/login', { method: 'POST', body: { email, password } });
 export const getMe = () => request('/auth/me', { auth: true });
-export const forgotPassword = (email) =>
-  request('/auth/forgot-password', { method: 'POST', body: { email } });
-export const resetPassword = (token, password) =>
-  request('/auth/reset-password', { method: 'POST', body: { token, password } });
 
 // 2. Profile
 // fresh: skip the cache (another student's profile can change because of their answer to my request)

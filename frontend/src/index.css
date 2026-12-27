@@ -929,17 +929,3 @@ a.chip {
   .row.narrow-first { grid-template-columns: 1fr; }
   .card { padding: 20px; }
 }
-
-/* US-13: "Forgot password?" under the password field */
-.forgot-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
-.forgot-row .link-btn {
-  font-size: 14px;
-}
-.reset-card {
-  max-width: 460px;
-  margin: 40px auto;
-}

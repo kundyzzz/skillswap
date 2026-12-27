@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import * as api from '../api';
 import { useAuth } from '../auth';
-import { setRedirectAfterAuth, takeNextAuthMode } from '../router';
+import { setRedirectAfterAuth } from '../router';
 import Page from '../components/Page';
 import { EMAIL_REGEX } from '../utils';
 
 export default function AuthPage({ initialMode = 'signup' }) {
-  const [mode, setMode] = useState(() => takeNextAuthMode() || initialMode);
+  const [mode, setMode] = useState(initialMode);
 
   return (
     <Page variant="auth">
@@ -47,18 +47,18 @@ export default function AuthPage({ initialMode = 'signup' }) {
             </button>
             <button
               role="tab"
-              aria-selected={mode !== 'signup'}
-              className={`tab ${mode !== 'signup' ? 'active' : ''}`}
+              aria-selected={mode === 'login'}
+              className={`tab ${mode === 'login' ? 'active' : ''}`}
               onClick={() => setMode('login')}
             >
               Log in
             </button>
           </div>
-          {mode === 'signup' && <SignUpForm onSwitch={() => setMode('login')} />}
-          {mode === 'login' && (
-            <LoginForm onSwitch={() => setMode('signup')} onForgot={() => setMode('forgot')} />
+          {mode === 'signup' ? (
+            <SignUpForm onSwitch={() => setMode('login')} />
+          ) : (
+            <LoginForm onSwitch={() => setMode('signup')} />
           )}
-          {mode === 'forgot' && <ForgotPasswordForm onBack={() => setMode('login')} />}
         </section>
       </div>
     </Page>
@@ -199,7 +199,7 @@ function SignUpForm({ onSwitch }) {
   );
 }
 
-function LoginForm({ onSwitch, onForgot }) {
+function LoginForm({ onSwitch }) {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -260,11 +260,6 @@ function LoginForm({ onSwitch, onForgot }) {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
         />
-        <div className="forgot-row">
-          <button type="button" className="link-btn" onClick={onForgot}>
-            Forgot password?
-          </button>
-        </div>
       </div>
 
       <button className="btn primary block" type="submit" disabled={busy}>
@@ -275,90 +270,6 @@ function LoginForm({ onSwitch, onForgot }) {
         New to SkillSwap?{' '}
         <button type="button" className="link-btn" onClick={onSwitch}>
           Create an account
-        </button>
-      </p>
-    </form>
-  );
-}
-
-// US-13: ask for a reset link by email.
-function ForgotPasswordForm({ onBack }) {
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
-  const [sentTo, setSentTo] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setError('');
-    if (!EMAIL_REGEX.test(email.trim())) {
-      setError('Please enter a valid email address');
-      return;
-    }
-    setBusy(true);
-    try {
-      await api.forgotPassword(email.trim());
-      setSentTo(email.trim());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (sentTo) {
-    return (
-      <div>
-        <h2>Check your email</h2>
-        <div className="alert success" role="status">
-          <span>
-            If an account with <strong>{sentTo}</strong> exists, we have sent a link to reset the
-            password. The link works for 1 hour.
-          </span>
-        </div>
-        <p className="muted">Can't find it? Look in the Spam folder.</p>
-        <button type="button" className="btn primary block" onClick={onBack}>
-          Back to log in
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <h2>Forgot password?</h2>
-      <p className="muted" style={{ marginTop: 0, marginBottom: 18 }}>
-        Enter the email you signed up with. We will send you a link to choose a new password.
-      </p>
-
-      {error && (
-        <div className="alert error" role="alert">
-          {error}
-        </div>
-      )}
-
-      <div className="field">
-        <label htmlFor="fp-email">Email</label>
-        <input
-          id="fp-email"
-          type="email"
-          className="input"
-          placeholder="name@uni.edu"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          autoFocus
-        />
-      </div>
-
-      <button className="btn primary block" type="submit" disabled={busy}>
-        {busy ? 'Sending…' : 'Send reset link'}
-      </button>
-
-      <p className="muted center-text" style={{ marginBottom: 0 }}>
-        Remembered it?{' '}
-        <button type="button" className="link-btn" onClick={onBack}>
-          Back to log in
         </button>
       </p>
     </form>
