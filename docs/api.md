@@ -65,6 +65,17 @@ Response (200):
   "email": "student@example.com"
 }
 
+### POST /auth/forgot-password (US-13)
+
+Body: `{ "email": "name@uni.edu" }`. Always answers `200 { "message": "..." }`, whether the email is registered or not.
+If it is registered, a one-time link `FRONTEND_URL/#/reset-password?token=...` is emailed (valid 60 min, max 3 links per hour).
+Backend env: `BREVO_API_KEY`, `MAIL_FROM` (verified sender), `FRONTEND_URL`. Without them the link is printed in the backend console.
+
+### POST /auth/reset-password (US-13)
+
+Body: `{ "token": "...", "password": "at least 8 chars" }`. `200 { "email", "message" }`.
+Errors: `400 INVALID_TOKEN` (wrong, expired or already used), `400 VALIDATION_ERROR`.
+
 ## 2. Profile
 
 ### GET /users/:id

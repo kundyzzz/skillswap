@@ -41,3 +41,14 @@ export function takeRedirectAfterAuth() {
   pendingRedirect = null;
   return path;
 }
+
+// Which tab the auth page should open with next time ('login' after a password reset).
+let pendingAuthMode = null;
+export function setNextAuthMode(mode) {
+  pendingAuthMode = mode;
+}
+export function takeNextAuthMode() {
+  const mode = pendingAuthMode;
+  pendingAuthMode = null;
+  return mode;
+}
