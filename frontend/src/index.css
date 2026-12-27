@@ -904,6 +904,54 @@ h3 {
 a.chip {
   text-decoration: none;
 }
+/* Board: the author's closed requests, folded under the open ones */
+.closed-section {
+  margin-top: 22px;
+  border-top: var(--border);
+  padding-top: 14px;
+}
+.closed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.closed-toggle:hover { color: var(--ink); }
+.closed-arrow {
+  display: inline-block;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.closed-arrow.open { transform: rotate(90deg); }
+.closed-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.closed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.closed-row-text { min-width: 0; }
+.closed-row-title {
+  font-weight: 700;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) and (min-width: 861px) {

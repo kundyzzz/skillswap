@@ -5,6 +5,8 @@ import { useAuth } from '../auth';
 import { Link } from '../router';
 import Page from '../components/Page';
 import Avatar from '../components/Avatar';
+import UndoStrip from '../components/UndoStrip';
+import { useUndo } from '../useUndo';
 
 const TITLE_LIMIT = 120;
 
@@ -43,7 +45,27 @@ export default function BoardPage() {
   }
   if (!requests) return <div className="spinner">Loading requests…</div>;
 
-  const open = requests.filter((r) => r.status === 'open').length;
+  return <Board user={user} categories={categories} requests={requests} reload={load} />;
+}
+
+// Open requests are the board. A closed request leaves the board:
+// its author finds it under "Your closed requests" (folded) and can reopen it there.
+function Board({ user, categories, requests, reload }) {
+  const undo = useUndo(5000);
+  const [showClosed, setShowClosed] = useState(false);
+
+  const openRequests = requests.filter((r) => r.status === 'open');
+  const myClosed = requests.filter((r) => r.status === 'closed' && r.author.id === user.id);
+
+  // Close = the card turns into "Request closed · Undo (5)"; sent to the server after 5 s.
+  const closeRequest = (r) =>
+    undo.start(r.id, 'Request closed.', async () => {
+      try {
+        await api.setRequestStatus(r.id, 'closed');
+      } finally {
+        await reload();
+      }
+    });
 
   return (
     <Page>
@@ -53,23 +75,94 @@ export default function BoardPage() {
       </p>
 
       <div className="board-grid">
-        <NewRequestForm categories={categories} onCreated={load} />
+        <NewRequestForm categories={categories} onCreated={reload} />
 
         <section>
           <div className="results-bar" style={{ marginTop: 0 }}>
             <span className="small-caps" data-testid="request-count">
-              {requests.length} requests · {open} open
+              {openRequests.length} open {openRequests.length === 1 ? 'request' : 'requests'}
             </span>
           </div>
-          {requests.length === 0 && <div className="empty">No requests yet. Be the first to ask!</div>}
+          {openRequests.length === 0 && (
+            <div className="empty">No open requests right now. Be the first to ask!</div>
+          )}
           <div className="request-list">
-            {requests.map((r) => (
-              <RequestCard key={r.id} request={r} isMine={r.author.id === user.id} onChange={load} />
-            ))}
+            {openRequests.map((r) =>
+              undo.items[r.id] ? (
+                <UndoStrip
+                  key={r.id}
+                  label={undo.items[r.id].label}
+                  seconds={undo.secondsLeft(r.id)}
+                  onUndo={() => undo.undo(r.id)}
+                />
+              ) : (
+                <RequestCard
+                  key={r.id}
+                  request={r}
+                  isMine={r.author.id === user.id}
+                  onChange={reload}
+                  onClose={() => closeRequest(r)}
+                />
+              )
+            )}
           </div>
+
+          {myClosed.length > 0 && (
+            <div className="closed-section" data-testid="closed-section">
+              <button
+                type="button"
+                className="closed-toggle"
+                aria-expanded={showClosed}
+                onClick={() => setShowClosed((v) => !v)}
+              >
+                <span className={`closed-arrow ${showClosed ? 'open' : ''}`}>›</span>
+                Your closed requests ({myClosed.length})
+              </button>
+              {showClosed && (
+                <div className="closed-list">
+                  {myClosed.map((r) => (
+                    <ClosedRow key={r.id} request={r} onChange={reload} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </Page>
+  );
+}
+
+// One line in "Your closed requests": title, category and Reopen.
+function ClosedRow({ request: r, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const reopen = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api.setRequestStatus(r.id, 'open');
+      await onChange();
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="closed-row" data-testid="closed-row">
+      <div className="closed-row-text">
+        <div className="closed-row-title">{r.title}</div>
+        <span className="muted">
+          {r.category_name} · {r.responders.length === 0 ? 'no responders' : `${r.responders.length} could help`}
+        </span>
+        {error && <div className="field-error">{error}</div>}
+      </div>
+      <button className="btn small" disabled={busy} onClick={reopen}>
+        {busy ? 'Reopening…' : 'Reopen'}
+      </button>
+    </div>
   );
 }
 
@@ -157,7 +250,7 @@ function NewRequestForm({ categories, onCreated }) {
   );
 }
 
-function RequestCard({ request: r, isMine, onChange }) {
+function RequestCard({ request: r, isMine, onChange, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -214,12 +307,8 @@ function RequestCard({ request: r, isMine, onChange }) {
               </Link>
             ))}
           </div>
-          <button
-            className="btn small section-gap"
-            disabled={busy}
-            onClick={() => act(() => api.setRequestStatus(r.id, closed ? 'open' : 'closed'))}
-          >
-            {closed ? 'Reopen request' : 'Close request'}
+          <button className="btn small section-gap" disabled={busy} onClick={onClose}>
+            Close request
           </button>
         </div>
       ) : (
